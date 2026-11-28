@@ -29,6 +29,10 @@ function check(label, cond, detail = "") {
 // name, args, [必須出現的字串…], {error: 預期 isError, not: [不可出現的字串]}
 const CASES = [
   ["data_info", {}, ["各地區向官方核對", "最近變動："]],
+  ["get_article", { law: "桃園市-GL001628", articles: ["35"] }, ["附表一：附件一.pdf", "另有 openlawtw 結構化表"], { not: ["本庫沒有對應附件連結"] }],
+  ["get_document", { document: "都市計畫法桃園市施行細則", section: "附表一 住宅" }, ["住宅區｜建蔽率 60%", "第 35 條第 3 項"]],
+  ["get_document", { document: "都市計畫法桃園市施行細則", section: "附表二" }, ["學校用地｜建蔽率 50%｜容積率 國中以下 150%", "第 44 條"]],
+  ["check_change_of_use", { from_group: "H-2", to_group: "G-3", city: "桃園市", zone: "第二種住宅區", area: 80, floor: "1F", floors: 3 }, ["第 35 條附表一：住宅區 建蔽率 60%"]],
   ["search_landuse", { area: "小檜溪", keywords: ["容積率"], limit: 2 }, ["正式計畫名稱含「三民路以北」", "三民路以北、民生路內側以東至南崁溪整治線間"]],
   ["landuse_points", { area: "小檜溪" }, ["正式計畫名稱含「三民路以北」", "逐點取最新出現的條文"]],
   ["landuse_points", { area: "A7" }, ["「A7」不是計畫區名稱", "林口特定區計畫"]],

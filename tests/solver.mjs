@@ -278,6 +278,8 @@ T("未填建蔽率 → 建蔽試算需確認", { group: "H-2", F: 5, typ: 200, s
   ok("桃園綠化：非都市土地大基地不會誤判第二類", g({ ...W }, "t-green").lvl === "3");
   ok("第十四章：丁建工廠的倉庫一樣適用（第 270 條）", g(W, "i269").on === true && /第 270 條/.test(g(W, "i269").why));
   ok("第十四章：營業用倉庫 → 需確認", g({ ...W, bizWarehouse: true }, "i269").on === "info"); }
+{ const o = solve({ group: "C-2", ind: "warehouse", F: 1, typ: 2000 }).out.find((x) => x.id === "fp69");
+  ok("防火構造：倉庫 2,000㎡ 不屬工廠除外，附 93.02.17 函", o.on === true && /0930082228/.test(o.why), o.why); }
 { // 每條規則引用的條文都在核對快照裡；函釋對照表的 id 都對得到規則
   const snap = JSON.parse(readFileSync(new URL("../lib/law-solver-snapshot.json", import.meta.url))).articles;
   const RJ = JSON.parse(readFileSync(new URL("../lib/law-solver-rulings.json", import.meta.url)));

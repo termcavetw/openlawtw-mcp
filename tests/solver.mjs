@@ -91,7 +91,8 @@ T("丁種建築用地工廠 → 適用第十四章", { group: "C-2", F: 2, typ: 
 T("都市計畫工業區工廠 → 適用第十四章", { group: "C-2", F: 2, typ: 400, zoneTxt: "乙種工業區" }, "i269", true);
 T("都市計畫農業區工廠 → 不適用第十四章", { group: "C-2", F: 2, typ: 400, zoneTxt: "農業區" }, "i269", false);
 T("工廠未填分區 → 第十四章需確認", { group: "C-2", F: 2, typ: 400 }, "i269", "info");
-T("倉庫 → 第十四章不列", { group: "C-2", F: 2, typ: 400, ind: "warehouse", zoneTxt: "乙種工業區" }, "i269", false);
+T("工廠的倉庫 → 第十四章適用（第 270 條作業廠房含倉庫）", { group: "C-2", F: 2, typ: 400, ind: "warehouse", zoneTxt: "乙種工業區" }, "i269", true);
+T("營業用倉庫 → 第十四章需確認", { group: "C-2", F: 2, typ: 400, ind: "warehouse", bizWarehouse: true, zoneTxt: "乙種工業區" }, "i269", "info");
 { const o = solve({ group: "C-2", F: 4, typ: 120, zoneTxt: "乙種工業區" }).out.find((x) => x.id === "i269"); ok("工業區作業廠房單層 120 < 150 → 標不符", o.on === true && o.lvl === "!", o); }
 { const o = solve({ F: 7, typ: 300, uses: [{ group: "B-3", floors: "1" }, { group: "H-2", floors: "2-7" }] }).out.find((x) => x.id === "e93"); ok("1F 餐廳＋住宅：步行距離以 2F 以上的住宅 50 m 檢討", o.lvl === "50", o); }
 { const o = solve({ F: 4, typ: 300, uses: [{ group: "B-3", floors: "1-2" }, { group: "H-2", floors: "3-4" }] }).out.find((x) => x.id === "e93"); ok("2F 也是餐廳：步行距離 30 m", o.lvl === "30", o); }
@@ -260,12 +261,23 @@ T("未填建蔽率 → 建蔽試算需確認", { group: "H-2", F: 5, typ: 200, s
   ok("綠建築：倉庫沒說是否營業用 → 節能需確認", g(base, "gr-energy").on === "info" && /非營業用倉庫/.test(g(base, "gr-energy").why));
   ok("綠建築：非營業用倉庫 → 節能免", g({ ...base, bizWarehouse: false }, "gr-energy").on === false);
   ok("綠建築：營業用倉庫 2000㎡ → 節能要", g({ ...base, bizWarehouse: true }, "gr-energy").on === true);
-  ok("綠建築：增建 → 綠化保水、雨水不適用（100.11.07 函）", g({ ...base, cons: "增建" }, "gr-green").on === false && /1000067051/.test(g({ ...base, cons: "增建" }, "gr-green").why) && g({ ...base, cons: "增建" }, "gr-water").on === false);
+  ok("綠建築：增建 → 綠化保水需確認、雨水不適用（100.11.07 函）", g({ ...base, cons: "增建" }, "gr-green").on === "info" && /1000067051/.test(g({ ...base, cons: "增建" }, "gr-green").why) && g({ ...base, cons: "增建" }, "gr-water").on === false);
   ok("綠建築：新建 4000㎡ 基地 → 綠化保水要", g({ ...base, cons: "新建" }, "gr-green").on === true);
   ok("綠建築：沒填建造行為 → 綠化保水需確認並提示建築法第 9 條", g(base, "gr-green").on === "info" && /過廊/.test(g(base, "gr-green").why));
   ok("綠建築：改建 → 節能不適用（103.06.09 函）", g({ ...base, cons: "改建" }, "gr-energy").on === false);
   ok("綠建材：C 類供公眾使用 → 列 111.10.13 函扣除範圍", /1111211429/.test(g(base, "gr-mat").why));
   ok("太陽光電：增建以增加之建築面積計", /增建增加之建築面積/.test(g({ ...base, cons: "增建" }, "gr-pv").why) && g({ ...base, cons: "增建" }, "gr-pv").on === true); }
+{ const g = (inp, id) => solve(inp).out.find((o) => o.id === id);
+  const W = { group: "C-2", ind: "warehouse", F: 1, typ: 2000, ba: 2000, zoneTxt: "丁種建築用地", urban: false, bcr: 70, site: 12000, ty: true };
+  const ln = g({ ...W, cons: "局部新建" }, "gr-green"), cal = JSON.stringify(ln.calc);
+  ok("綠建築：局部新建 → 回推基地 2857㎡、法定空地 857㎡、保水 0.15（第 306 條）", ln.on === true && /2,857\.14/.test(cal) && /857\.14/.test(cal) && /0\.15/.test(cal) && /1030040158/.test(ln.why), cal);
+  const add = g({ ...W, cons: "增建" }, "gr-green");
+  ok("綠建築：增建 → 需確認，仍附回推試算", add.on === "info" && /1000067051/.test(add.why) && /2,857\.14/.test(JSON.stringify(add.calc)));
+  const tg = g({ ...W, cons: "增建" }, "t-green");
+  ok("桃園綠化：丁建屬第三類、回推法定空地 1/6 ≈ 142.86㎡", tg.lvl === "3" && /142\.86/.test(JSON.stringify(tg.calc)), tg.calc);
+  ok("桃園綠化：非都市土地大基地不會誤判第二類", g({ ...W }, "t-green").lvl === "3");
+  ok("第十四章：丁建工廠的倉庫一樣適用（第 270 條）", g(W, "i269").on === true && /第 270 條/.test(g(W, "i269").why));
+  ok("第十四章：營業用倉庫 → 需確認", g({ ...W, bizWarehouse: true }, "i269").on === "info"); }
 { // 每條規則引用的條文都在核對快照裡；函釋對照表的 id 都對得到規則
   const snap = JSON.parse(readFileSync(new URL("../lib/law-solver-snapshot.json", import.meta.url))).articles;
   const RJ = JSON.parse(readFileSync(new URL("../lib/law-solver-rulings.json", import.meta.url)));

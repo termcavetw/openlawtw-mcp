@@ -255,6 +255,17 @@ T("未填建蔽率 → 建蔽試算需確認", { group: "H-2", F: 5, typ: 200, s
   ok("消防分類：D-1 游泳池 → 乙類第 9 目；健身房 → 甲類第 2 目", fcOf("D-1", "室內游泳池").m === 9 && fcOf("D-1", "健身房").k === "甲");
   ok("消防分類：G-3 指壓按摩 → 甲類第 1 目", fcOf("G-3", "指壓按摩").k === "甲" && fcOf("G-3", "指壓按摩").m === 1);
   ok("消防分類：沒填使用項目維持類組預設", fcOf("F-3").k === "甲"); }
+{ const g = (inp, id) => solve(inp).out.find((o) => o.id === id);
+  const base = { group: "C-2", ind: "warehouse", F: 1, typ: 2000, site: 4000 };
+  ok("綠建築：倉庫沒說是否營業用 → 節能需確認", g(base, "gr-energy").on === "info" && /非營業用倉庫/.test(g(base, "gr-energy").why));
+  ok("綠建築：非營業用倉庫 → 節能免", g({ ...base, bizWarehouse: false }, "gr-energy").on === false);
+  ok("綠建築：營業用倉庫 2000㎡ → 節能要", g({ ...base, bizWarehouse: true }, "gr-energy").on === true);
+  ok("綠建築：增建 → 綠化保水、雨水不適用（100.11.07 函）", g({ ...base, cons: "增建" }, "gr-green").on === false && /1000067051/.test(g({ ...base, cons: "增建" }, "gr-green").why) && g({ ...base, cons: "增建" }, "gr-water").on === false);
+  ok("綠建築：新建 4000㎡ 基地 → 綠化保水要", g({ ...base, cons: "新建" }, "gr-green").on === true);
+  ok("綠建築：沒填建造行為 → 綠化保水需確認並提示建築法第 9 條", g(base, "gr-green").on === "info" && /過廊/.test(g(base, "gr-green").why));
+  ok("綠建築：改建 → 節能不適用（103.06.09 函）", g({ ...base, cons: "改建" }, "gr-energy").on === false);
+  ok("綠建材：C 類供公眾使用 → 列 111.10.13 函扣除範圍", /1111211429/.test(g(base, "gr-mat").why));
+  ok("太陽光電：增建以增加之建築面積計", /增建增加之建築面積/.test(g({ ...base, cons: "增建" }, "gr-pv").why) && g({ ...base, cons: "增建" }, "gr-pv").on === true); }
 { // 每條規則引用的條文都在核對快照裡；函釋對照表的 id 都對得到規則
   const snap = JSON.parse(readFileSync(new URL("../lib/law-solver-snapshot.json", import.meta.url))).articles;
   const RJ = JSON.parse(readFileSync(new URL("../lib/law-solver-rulings.json", import.meta.url)));
